@@ -209,6 +209,66 @@ export default function MiFichaPage() {
         });
     }, [evaluations, ficha, criteriosOficiales]);
 
+    // Consolidado Anual exclusivo para Gestión 2026 (une Inmediato Superior 15% + Comunitaria 10% en Evaluación institucional 25%)
+    const consolidado2026 = useMemo(() => {
+        const grupos2026 = evaluacionesPorPeriodo.filter(
+            (g) => String(g.periodo?.gestion || '') === '2026'
+        );
+        if (grupos2026.length === 0) return null;
+
+        const count = grupos2026.length;
+        const avgAporte = (idx: number) =>
+            grupos2026.reduce((sum, g) => sum + (g.formularios[idx]?.aporte ?? 0), 0) / count;
+
+        const aporteInstitucional = avgAporte(0) + avgAporte(2); // C1 (15%) + C3 (10%) = 25%
+        const aporteFactores = avgAporte(1); // C2 (30%)
+        const aporteEvidencias = avgAporte(3); // C4 (45%)
+
+        const resInst = Math.round(aporteInstitucional * 100) / 100;
+        const resFact = Math.round(aporteFactores * 100) / 100;
+        const resEvid = Math.round(aporteEvidencias * 100) / 100;
+        const puntajeTotal = Math.round((resInst + resFact + resEvid) * 100) / 100;
+
+        const ciVal = ficha?.user?.ci || ficha?.ci || 'EVAL';
+        const codigoVerificacion = `2026-${ciVal}`;
+        const periodosIncluidos = grupos2026
+            .map((g) => g.periodo?.periodo)
+            .filter(Boolean)
+            .join(' • ');
+
+        return {
+            periodoId: 'consolidado-2026',
+            periodo: {
+                gestion: '2026',
+                periodo: 'CONSOLIDADO ANUAL',
+                semestre: periodosIncluidos || 'GESTIÓN 2026',
+            },
+            evaluaciones: grupos2026.flatMap((g) => g.evaluaciones || []),
+            puntajeTotal,
+            codigoVerificacion,
+            formularios: [
+                {
+                    nombre: 'Evaluación institucional.',
+                    pesoPorcentaje: 25,
+                    resultado: Math.round(resInst * 10) / 10,
+                    aporte: resInst,
+                },
+                {
+                    nombre: 'Evaluación de Factores Asociados al Desempeño Profesional del Personal del PROFE.',
+                    pesoPorcentaje: 30,
+                    resultado: Math.round(resFact * 10) / 10,
+                    aporte: resFact,
+                },
+                {
+                    nombre: 'Recolección y verificación de evidencias.',
+                    pesoPorcentaje: 45,
+                    resultado: Math.round(resEvid * 10) / 10,
+                    aporte: resEvid,
+                },
+            ],
+        };
+    }, [evaluacionesPorPeriodo, ficha]);
+
     useEffect(() => {
         setLoading(profileLoading);
     }, [profileLoading]);
@@ -1379,42 +1439,43 @@ export default function MiFichaPage() {
                         </div>
 
                         {evaluacionesPorPeriodo.length > 0 ? (
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                {evaluacionesPorPeriodo.map((grupo) => {
-                                    const calificacion = getCalificacionOficial(grupo.puntajeTotal);
-                                    const califColor =
-                                        calificacion === 'DESTACADO' ? 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20' :
-                                            calificacion === 'BUENO' ? 'text-blue-600 bg-blue-500/10 border-blue-500/20' :
-                                                calificacion === 'ACEPTABLE' ? 'text-amber-600 bg-amber-500/10 border-amber-500/20' :
+                            <div className="space-y-6">
+                                {consolidado2026 && (() => {
+                                    const calif2026 = getCalificacionOficial(consolidado2026.puntajeTotal);
+                                    const califColor2026 =
+                                        calif2026 === 'DESTACADO' ? 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20' :
+                                            calif2026 === 'BUENO' ? 'text-blue-600 bg-blue-500/10 border-blue-500/20' :
+                                                calif2026 === 'ACEPTABLE' ? 'text-amber-600 bg-amber-500/10 border-amber-500/20' :
                                                     'text-rose-600 bg-rose-500/10 border-rose-500/20';
 
                                     return (
-                                        <Card key={grupo.periodoId} className="p-7 rounded-[2.5rem] border-border/40 shadow-sm hover:shadow-xl transition-all group bg-gradient-to-br from-background to-emerald-500/5 flex flex-col justify-between space-y-6">
+                                        <Card className="p-7 rounded-[2.5rem] border-[#c9a751]/40 shadow-md hover:shadow-xl transition-all bg-gradient-to-br from-background via-background to-[#c9a751]/10 flex flex-col justify-between space-y-6">
                                             <div className="space-y-5">
-                                                <div className="flex justify-between items-start">
+                                                <div className="flex justify-between items-start gap-4">
                                                     <div className="space-y-1">
-                                                        <span className="text-[10px] font-black uppercase text-primary tracking-widest block">Periodo Oficial</span>
+                                                        <span className="text-[10px] font-black uppercase text-[#946e23] dark:text-[#c9a751] tracking-widest block">
+                                                            Consolidado Oficial Centralizado
+                                                        </span>
                                                         <h3 className="text-lg font-black uppercase tracking-tight text-foreground">
-                                                            GESTIÓN {grupo.periodo?.gestion || '2026'} - {(grupo.periodo?.periodo || '1RA. FASE').toUpperCase()}
+                                                            GESTIÓN {consolidado2026.periodo.gestion} - {consolidado2026.periodo.periodo}
                                                         </h3>
-                                                        {grupo.periodo?.semestre ? (
+                                                        {consolidado2026.periodo.semestre && (
                                                             <p className="text-[11px] font-semibold text-muted-foreground">
-                                                                {grupo.periodo.semestre}
+                                                                Centraliza: {consolidado2026.periodo.semestre}
                                                             </p>
-                                                        ) : null}
+                                                        )}
                                                     </div>
 
                                                     <div className="text-right flex flex-col items-end">
-                                                        <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${califColor}`}>
-                                                            {calificacion}
+                                                        <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${califColor2026}`}>
+                                                            {calif2026}
                                                         </span>
                                                         <div className="text-2xl font-black text-foreground mt-1">
-                                                            {grupo.puntajeTotal} <span className="text-xs font-semibold text-muted-foreground">/ 100</span>
+                                                            {consolidado2026.puntajeTotal} <span className="text-xs font-semibold text-muted-foreground">/ 100</span>
                                                         </div>
                                                     </div>
                                                 </div>
 
-                                                {/* Tabla de Formularios Aplicados */}
                                                 <div className="bg-card rounded-2xl border border-border/40 overflow-hidden shadow-xs">
                                                     <div className="px-4 py-2.5 bg-muted/40 border-b border-border/30 grid grid-cols-[1fr_60px_70px] items-center gap-2 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
                                                         <span>Formulario Aplicado</span>
@@ -1422,7 +1483,7 @@ export default function MiFichaPage() {
                                                         <span className="text-right">Resultado</span>
                                                     </div>
                                                     <div className="divide-y divide-border/20 text-xs font-medium">
-                                                        {grupo.formularios.map((f, fIdx) => (
+                                                        {consolidado2026.formularios.map((f, fIdx) => (
                                                             <div key={f.nombre || fIdx} className="px-4 py-2.5 grid grid-cols-[1fr_60px_70px] items-center gap-2 hover:bg-muted/20 transition-colors">
                                                                 <div className="flex items-start gap-2 min-w-0 pr-1">
                                                                     <span className="text-foreground text-[11px] leading-tight line-clamp-2">
@@ -1441,22 +1502,109 @@ export default function MiFichaPage() {
                                                 </div>
 
                                                 <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground px-1">
-                                                    <span>Código Verificación: <strong className="font-mono text-primary font-bold">{grupo.codigoVerificacion}</strong></span>
+                                                    <span>Código Verificación: <strong className="font-mono text-primary font-bold">{consolidado2026.codigoVerificacion}</strong></span>
                                                     <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-md font-bold">QR Oficial</span>
                                                 </div>
                                             </div>
 
                                             <Button
-                                                onClick={() => handleDownloadConcepto(grupo)}
+                                                onClick={() => handleDownloadConcepto(consolidado2026)}
                                                 variant="outline"
-                                                className="w-full h-12 rounded-2xl bg-background border-[#c9a751]/40 text-[#946e23] dark:text-[#c9a751] hover:bg-[#c9a751] hover:text-white font-black text-xs uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                                                className="w-full h-12 rounded-2xl bg-[#c9a751] text-white border-[#c9a751] hover:bg-[#b5923f] hover:text-white font-black text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
                                             >
                                                 <FileDown className="w-4 h-4" />
-                                                Descargar Documento (PDF Oficial)
+                                                Descargar Documento Centralizado 2026 (PDF Oficial)
                                             </Button>
                                         </Card>
                                     );
-                                })}
+                                })()}
+
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    {evaluacionesPorPeriodo.map((grupo) => {
+                                        const calificacion = getCalificacionOficial(grupo.puntajeTotal);
+                                        const califColor =
+                                            calificacion === 'DESTACADO' ? 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20' :
+                                                calificacion === 'BUENO' ? 'text-blue-600 bg-blue-500/10 border-blue-500/20' :
+                                                    calificacion === 'ACEPTABLE' ? 'text-amber-600 bg-amber-500/10 border-amber-500/20' :
+                                                        'text-rose-600 bg-rose-500/10 border-rose-500/20';
+                                        const esGestion2026 = String(grupo.periodo?.gestion || '') === '2026';
+
+                                        return (
+                                            <Card key={grupo.periodoId} className="p-7 rounded-[2.5rem] border-border/40 shadow-sm hover:shadow-xl transition-all group bg-gradient-to-br from-background to-emerald-500/5 flex flex-col justify-between space-y-6">
+                                                <div className="space-y-5">
+                                                    <div className="flex justify-between items-start">
+                                                        <div className="space-y-1">
+                                                            <span className="text-[10px] font-black uppercase text-primary tracking-widest block">Periodo Oficial</span>
+                                                            <h3 className="text-lg font-black uppercase tracking-tight text-foreground">
+                                                                GESTIÓN {grupo.periodo?.gestion || '2026'} - {(grupo.periodo?.periodo || '1RA. FASE').toUpperCase()}
+                                                            </h3>
+                                                            {grupo.periodo?.semestre ? (
+                                                                <p className="text-[11px] font-semibold text-muted-foreground">
+                                                                    {grupo.periodo.semestre}
+                                                                </p>
+                                                            ) : null}
+                                                        </div>
+
+                                                        <div className="text-right flex flex-col items-end">
+                                                            <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${califColor}`}>
+                                                                {calificacion}
+                                                            </span>
+                                                            <div className="text-2xl font-black text-foreground mt-1">
+                                                                {grupo.puntajeTotal} <span className="text-xs font-semibold text-muted-foreground">/ 100</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Tabla de Formularios Aplicados */}
+                                                    <div className="bg-card rounded-2xl border border-border/40 overflow-hidden shadow-xs">
+                                                        <div className="px-4 py-2.5 bg-muted/40 border-b border-border/30 grid grid-cols-[1fr_60px_70px] items-center gap-2 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                                                            <span>Formulario Aplicado</span>
+                                                            <span className="text-center">%</span>
+                                                            <span className="text-right">Resultado</span>
+                                                        </div>
+                                                        <div className="divide-y divide-border/20 text-xs font-medium">
+                                                            {grupo.formularios.map((f, fIdx) => (
+                                                                <div key={f.nombre || fIdx} className="px-4 py-2.5 grid grid-cols-[1fr_60px_70px] items-center gap-2 hover:bg-muted/20 transition-colors">
+                                                                    <div className="flex items-start gap-2 min-w-0 pr-1">
+                                                                        <span className="text-foreground text-[11px] leading-tight line-clamp-2">
+                                                                            {f.nombre}
+                                                                        </span>
+                                                                    </div>
+                                                                    <span className="text-center text-muted-foreground font-semibold text-[11px] whitespace-nowrap">
+                                                                        {f.pesoPorcentaje}%
+                                                                    </span>
+                                                                    <span className="text-right font-black text-foreground text-[11px] tabular-nums">
+                                                                        {f.resultado}
+                                                                    </span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground px-1">
+                                                        <span>Código Verificación: <strong className="font-mono text-primary font-bold">{grupo.codigoVerificacion}</strong></span>
+                                                        <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-md font-bold">QR Oficial</span>
+                                                    </div>
+                                                </div>
+
+                                                {esGestion2026 ? (
+                                                    <div className="w-full py-2.5 px-4 rounded-2xl bg-muted/40 border border-border/40 text-center text-[11px] font-semibold text-muted-foreground">
+                                                        Descarga oficial centralizada en el Consolidado Anual Gestión 2026
+                                                    </div>
+                                                ) : (
+                                                    <Button
+                                                        onClick={() => handleDownloadConcepto(grupo)}
+                                                        variant="outline"
+                                                        className="w-full h-12 rounded-2xl bg-background border-[#c9a751]/40 text-[#946e23] dark:text-[#c9a751] hover:bg-[#c9a751] hover:text-white font-black text-xs uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                                                    >
+                                                        <FileDown className="w-4 h-4" />
+                                                        Descargar Documento (PDF Oficial)
+                                                    </Button>
+                                                )}
+                                            </Card>
+                                        );
+                                    })}
+                                </div>
                             </div>
                         ) : (
                             <Card className="p-12 text-center rounded-[3rem] border-dashed border-2 border-border/60 bg-muted/20">
