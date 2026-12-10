@@ -224,10 +224,10 @@ export default function MiFichaPage() {
         const aporteFactores = avgAporte(1); // C2 (30%)
         const aporteEvidencias = avgAporte(3); // C4 (45%)
 
-        const resInst = Math.round(aporteInstitucional * 100) / 100;
-        const resFact = Math.round(aporteFactores * 100) / 100;
-        const resEvid = Math.round(aporteEvidencias * 100) / 100;
-        const puntajeTotal = Math.round((resInst + resFact + resEvid) * 100) / 100;
+        const resInst = Math.round(aporteInstitucional);
+        const resFact = Math.round(aporteFactores);
+        const resEvid = Math.round(aporteEvidencias);
+        const puntajeTotal = resInst + resFact + resEvid;
 
         const ciVal = ficha?.user?.ci || ficha?.ci || 'EVAL';
         const codigoVerificacion = `2026-${ciVal}`;
@@ -250,19 +250,19 @@ export default function MiFichaPage() {
                 {
                     nombre: 'Evaluación institucional.',
                     pesoPorcentaje: 25,
-                    resultado: Math.round(resInst * 10) / 10,
+                    resultado: resInst,
                     aporte: resInst,
                 },
                 {
                     nombre: 'Evaluación de Factores Asociados al Desempeño Profesional del Personal del PROFE.',
                     pesoPorcentaje: 30,
-                    resultado: Math.round(resFact * 10) / 10,
+                    resultado: resFact,
                     aporte: resFact,
                 },
                 {
                     nombre: 'Recolección y verificación de evidencias.',
                     pesoPorcentaje: 45,
-                    resultado: Math.round(resEvid * 10) / 10,
+                    resultado: resEvid,
                     aporte: resEvid,
                 },
             ],
