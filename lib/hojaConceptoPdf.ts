@@ -129,7 +129,7 @@ export async function renderHojaConceptoPagina(
     const apellidosNombres = datos.evaluado.nombreCompleto ||
         `${datos.evaluado.apellidos || ''} ${datos.evaluado.nombre || ''}`.trim() || '---';
     const ci = datos.evaluado.ci || '---';
-    const expedido = datos.evaluado.expedido || (datos.evaluado.departamento ? datos.evaluado.departamento.slice(0, 2).toUpperCase() : '---');
+    const expedido = '';
     const departamento = (datos.evaluado.departamento || 'LA PAZ').toUpperCase();
     const codigoFuncionario = datos.evaluado.codigo || datos.codigoVerificacion || `601-${ci}`;
     const esfmUa = (datos.evaluado.esfm || 'SEDE CENTRAL').toUpperCase();
@@ -340,21 +340,23 @@ export async function renderHojaConceptoPagina(
     );
     doc.text(qrAclaracion, margin + 2, bottomY + 29.5);
 
-    // Firma de recepción
-    const firmaX = pageW - margin - 75;
+    // Firma de recepción (centrada en la página)
+    const firmaW = 65;
+    const firmaX = (pageW - firmaW) / 2;
+    const firmaCenterX = pageW / 2;
     const firmaY = bottomY + 18;
 
     doc.setDrawColor(0, 0, 0);
     doc.setLineWidth(0.4);
-    doc.line(firmaX, firmaY, firmaX + 65, firmaY);
+    doc.line(firmaX, firmaY, firmaX + firmaW, firmaY);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
-    doc.text('Recibido', firmaX + 32.5, firmaY + 4, { align: 'center' });
+    doc.text('Recibido', firmaCenterX, firmaY + 4, { align: 'center' });
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
-    doc.text(apellidosNombres.toUpperCase(), firmaX + 32.5, firmaY + 8.5, { align: 'center' });
+    doc.text(apellidosNombres.toUpperCase(), firmaCenterX, firmaY + 8.5, { align: 'center' });
 
     // ── 9. PIE DE PÁGINA INFORMATIVO ──────────────────────────────────────────
     const footerY = 268;
