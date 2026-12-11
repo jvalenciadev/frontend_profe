@@ -116,7 +116,10 @@ export async function renderHojaConceptoPagina(
 
     const titulo1 = 'EVALUACIÓN DE DESEMPEÑO PROFESIONAL DEL PERSONAL DE LAS ESCUELAS';
     const titulo2 = 'SUPERIORES DE FORMACIÓN DE MAESTRAS Y MAESTROS Y SUS UNIDADES ACADÉMICAS';
-    const gestionTexto = `GESTIÓN ${datos.periodo.gestion || '2026'} - ${(datos.periodo.periodo || '1RA. FASE').toUpperCase()}`;
+    const periodoTrimmed = (datos.periodo.periodo || '').trim();
+    const gestionTexto = periodoTrimmed
+        ? `GESTIÓN ${datos.periodo.gestion || '2026'} - ${periodoTrimmed.toUpperCase()}`
+        : `GESTIÓN ${datos.periodo.gestion || '2026'}`;
 
     doc.text(titulo1, pageW / 2, currentY, { align: 'center' });
     currentY += 4.2;
@@ -189,8 +192,11 @@ export async function renderHojaConceptoPagina(
     doc.setFontSize(7.6);
     doc.setTextColor(0, 0, 0);
 
+    const gestionLegal = periodoTrimmed
+        ? `Gestión ${datos.periodo.gestion || '2026'} - ${periodoTrimmed}`
+        : `Gestión ${datos.periodo.gestion || '2026'}`;
     const resolucionTexto =
-        `La Dirección General de Formación de Maestros dependiente del Viceministerio de Educación Superior de Formación Profesional del Ministerio de Educación, desarrolló el proceso de Evaluación de Desempeño Profesional del Personal de las ESFM/UA, Gestión ${datos.periodo.gestion || '2026'} - ${datos.periodo.periodo || 'Primera Fase'}, en la cual se evaluó el cumplimiento de funciones profesionales para el desarrollo de una gestión académica e institucional acorde a los lineamientos, objetivos, principios del Modelo Educativo Sociocomunitario Productivo, en el marco de la Ley Nº 070 de la Educación "Avelino Siñani – Elizardo Pérez", Art. 53 y 57 del Reglamento General de las Escuelas Superiores de Formación de Maestras y Maestros/Unidades Académicas, aprobado mediante Resolución Ministerial Nº 2938/2017 de fecha 22 de diciembre de 2017 y Manual de Organización de Funciones de las ESFM/UA, aprobado con la Resolución Ministerial Nº 2726/2017 de fecha 20 de octubre de 2017.`;
+        `La Dirección General de Formación de Maestros dependiente del Viceministerio de Educación Superior de Formación Profesional del Ministerio de Educación, desarrolló el proceso de Evaluación de Desempeño Profesional del Personal de las ESFM/UA, ${gestionLegal}, en la cual se evaluó el cumplimiento de funciones profesionales para el desarrollo de una gestión académica e institucional acorde a los lineamientos, objetivos, principios del Modelo Educativo Sociocomunitario Productivo, en el marco de la Ley Nº 070 de la Educación "Avelino Siñani – Elizardo Pérez", Art. 53 y 57 del Reglamento General de las Escuelas Superiores de Formación de Maestras y Maestros/Unidades Académicas, aprobado mediante Resolución Ministerial Nº 2938/2017 de fecha 22 de diciembre de 2017 y Manual de Organización de Funciones de las ESFM/UA, aprobado con la Resolución Ministerial Nº 2726/2017 de fecha 20 de octubre de 2017.`;
 
     const splitTexto = doc.splitTextToSize(resolucionTexto, contentW);
     doc.text(splitTexto, margin, currentY, { align: 'justify', maxWidth: contentW });

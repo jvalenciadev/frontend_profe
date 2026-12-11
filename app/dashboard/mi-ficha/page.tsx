@@ -286,7 +286,7 @@ export default function MiFichaPage() {
             periodoId: 'consolidado-2026',
             periodo: {
                 gestion: '2026',
-                periodo: 'CONSOLIDADO ANUAL',
+                periodo: '',
                 semestre: periodosIncluidos || 'GESTIÓN 2026',
             },
             evaluaciones: grupos2026.flatMap((g) => g.evaluaciones || []),
@@ -1503,7 +1503,7 @@ export default function MiFichaPage() {
                                                             Consolidado Oficial Centralizado
                                                         </span>
                                                         <h3 className="text-lg font-black uppercase tracking-tight text-foreground">
-                                                            GESTIÓN {consolidado2026.periodo.gestion} - {consolidado2026.periodo.periodo}
+                                                            GESTIÓN {consolidado2026.periodo.gestion}
                                                         </h3>
                                                         {consolidado2026.periodo.semestre && (
                                                             <p className="text-[11px] font-semibold text-muted-foreground">
