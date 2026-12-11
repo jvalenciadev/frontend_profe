@@ -110,7 +110,7 @@ export default function MiFichaPage() {
             }
         });
 
-        return Array.from(gruposMap.values()).map((grupo) => {
+        const mapped = Array.from(gruposMap.values()).map((grupo) => {
             const asigs = grupo.evaluaciones;
 
             // Asignación de Examen Personal (autoevaluación - Criterio 2)
@@ -205,6 +205,52 @@ export default function MiFichaPage() {
                 formularios,
                 puntajeTotal,
                 codigoVerificacion
+            };
+        });
+
+        // Excepción puntual Gestión 2026 para admin 8554dbf6-270a-45aa-b274-43116d28a563 (sin responsable evaluador en un semestre):
+        // hereda Inmediato Superior (C1) y Evidencias (C4) del otro semestre de 2026 evaluado.
+        const esUsuarioExcepcion2026 =
+            ficha?.user?.id === '8554dbf6-270a-45aa-b274-43116d28a563' ||
+            ficha?.userId === '8554dbf6-270a-45aa-b274-43116d28a563' ||
+            ficha?.id === '8554dbf6-270a-45aa-b274-43116d28a563' ||
+            String(ficha?.user?.ci || ficha?.ci || '') === '5637347' ||
+            evaluations.some((ev: any) => ev?.evaluadoId === '8554dbf6-270a-45aa-b274-43116d28a563');
+
+        if (!esUsuarioExcepcion2026) {
+            return mapped;
+        }
+
+        const refConSupervisor = mapped.find(
+            (g) =>
+                String(g.periodo?.gestion || '') === '2026' &&
+                g.formularios[0]?.isEvaluated &&
+                g.formularios[3]?.isEvaluated
+        );
+
+        if (!refConSupervisor) {
+            return mapped;
+        }
+
+        return mapped.map((g) => {
+            if (String(g.periodo?.gestion || '') !== '2026') return g;
+            const faltaC1 = !g.formularios[0]?.isEvaluated;
+            const faltaC4 = !g.formularios[3]?.isEvaluated;
+            if (!faltaC1 && !faltaC4) return g;
+
+            const nuevosFormularios = g.formularios.map((f, idx) => {
+                if (idx === 0 && faltaC1) return { ...refConSupervisor.formularios[0] };
+                if (idx === 3 && faltaC4) return { ...refConSupervisor.formularios[3] };
+                return f;
+            });
+            const nuevoTotal = Math.round(
+                nuevosFormularios.reduce((acc, f) => acc + (f.aporte || 0), 0) * 100
+            ) / 100;
+
+            return {
+                ...g,
+                formularios: nuevosFormularios,
+                puntajeTotal: nuevoTotal,
             };
         });
     }, [evaluations, ficha, criteriosOficiales]);
