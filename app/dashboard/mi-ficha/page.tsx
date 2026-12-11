@@ -592,7 +592,7 @@ export default function MiFichaPage() {
                 },
                 periodo: {
                     gestion: periodoGrupo.periodo?.gestion || '2026',
-                    periodo: periodoGrupo.periodo?.periodo || '1RA. FASE',
+                    periodo: periodoGrupo.periodo?.periodo ?? '1RA. FASE',
                     semestre: periodoGrupo.periodo?.semestre || 'PRIMER SEMESTRE'
                 },
                 formularios: periodoGrupo.formularios,
